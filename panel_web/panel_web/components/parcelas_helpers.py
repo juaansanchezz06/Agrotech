@@ -32,7 +32,7 @@ def parsear_rango(min_txt: str, max_txt: str, etiqueta: str) -> tuple[float, flo
 def registrar_sensores_parcela(cursor: sqlite3.Cursor, parcela_id: int) -> None:
     """Crea en la tabla sensors los 5 sensores estándar de la parcela si no existen."""
     col_id = columna_id_sensors(cursor)
-    for sufijo, tipo, unidad in DEFINICION_SENSORES:
+    for sufijo, tipo, unidad, *_ in DEFINICION_SENSORES:
         sensor_id = f"p{parcela_id}_{sufijo}"
         cursor.execute(
             f"INSERT OR IGNORE INTO sensors ({col_id}, parcel_id, type, unit) VALUES (?, ?, ?, ?)",
