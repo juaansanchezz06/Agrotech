@@ -436,13 +436,6 @@ def panel_gestor_parcelas() -> rx.Component:
                         variant="soft",
                         size="2",
                     ),
-                    rx.badge(
-                        rx.icon("radio", size=12),
-                        "Tiempo real",
-                        color_scheme="grass",
-                        variant="outline",
-                        size="2",
-                    ),
                     rx.cond(
                         GestorParcelasState.total_criticas > 0,
                         rx.badge(

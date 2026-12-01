@@ -547,5 +547,3 @@ class GestorParcelasState(BaseState):
             self.cargar_parcelas()
         except sqlite3.Error as e:
             self.error_mensaje = f"Error al eliminar parcela: {e}"
-
-
