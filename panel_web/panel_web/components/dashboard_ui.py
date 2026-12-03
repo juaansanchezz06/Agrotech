@@ -358,6 +358,7 @@ def tarjeta_evolucion_grafica() -> rx.Component:
             width="100%",
             min_width="0",
         ),
+        id="tarjeta-grafica",  # <--- Destino del scroll automático
         border=rx.cond(
             EstadoAgrotech.grafica_tiene_excesos,
             "1.5px solid var(--red-8)",
@@ -596,15 +597,15 @@ def item_alerta_reciente(alerta: list[str]) -> rx.Component:
             spacing="3",
             width="100%",
         ),
-        on_click=lambda: EstadoAgrotech.set_parcela_seleccionada(alerta[2]),
+        on_click=lambda: EstadoAgrotech.ir_a_alerta(alerta[2], alerta[3]),
         cursor="pointer",
         padding="0.85em 1em",
         border_radius="12px",
         background_color="var(--red-3)",
         border="1px solid var(--red-7)",
+        _hover={"background_color": "var(--red-4)"},
         width="100%",
     )
-
 
 def tarjeta_alertas_recientes() -> rx.Component:
     tiene_alertas = EstadoAgrotech.alertas_recientes_lista.length() > 0

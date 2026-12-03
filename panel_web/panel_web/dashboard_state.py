@@ -595,6 +595,7 @@ class EstadoAgrotech(BaseState):
                         f"{metrica.nombre_corto} alta en {nombre_p}",
                         f"Valor: {val_s} {metrica.unidad} (máx. {r_max} {metrica.unidad}) · {hora_a}",
                         nombre_p,
+                        metrica.clave_ui,  # <--- Añade esto (ej. "ph")
                     ])
                 elif val_s < r_min:
                     tiene_alerta_p = True
@@ -602,6 +603,7 @@ class EstadoAgrotech(BaseState):
                         f"{metrica.nombre_corto} baja en {nombre_p}",
                         f"Valor: {val_s} {metrica.unidad} (mín. {r_min} {metrica.unidad}) · {hora_a}",
                         nombre_p,
+                        metrica.clave_ui,  # <--- Añade esto (ej. "temperaturaSuelo")
                     ])
 
             if tiene_alerta_p:
@@ -616,6 +618,26 @@ class EstadoAgrotech(BaseState):
         self.parcelas_criticas_global = criticas_globales
         self.alertas_recientes_lista = alertas_items
         self.parcelas_resumen = resumen_p
+    
+    def ir_a_alerta(self, parcela: str, metrica_key: str):
+        """Selecciona la parcela, activa la pestaña del sensor en la gráfica y hace scroll."""
+        self.parcela_seleccionada = parcela
+        if metrica_key:
+            self.grafica_tipo = metrica_key
+        self._firma_grafica = ""
+
+        self.obtener_datos()
+
+        return rx.call_script(
+            """
+            setTimeout(() => {
+                const el = document.getElementById('tarjeta-grafica');
+                if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }, 150);
+            """
+        )
 
     def _cargar_historial_lecturas(
         self,
