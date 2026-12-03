@@ -254,8 +254,7 @@ def panel_gestor_parcelas() -> rx.Component:
             rx.cond(
                 GestorParcelasState.error_mensaje != "",
                 rx.callout.root(
-                    rx.callout.icon("triangle-alert"),
-                    rx.callout.text(GestorParcelasState.error_mensaje),
+                    rx.callout.icon(rx.icon("triangle-alert", size=18)),                    rx.callout.text(GestorParcelasState.error_mensaje),
                     color_scheme="red",
                     width="100%",
                 ),
@@ -263,8 +262,7 @@ def panel_gestor_parcelas() -> rx.Component:
             rx.cond(
                 GestorParcelasState.exito_mensaje != "",
                 rx.callout.root(
-                    rx.callout.icon("circle-check"),
-                    rx.callout.text(GestorParcelasState.exito_mensaje),
+                    rx.callout.icon(rx.icon("circle-check", size=18)),                    rx.callout.text(GestorParcelasState.exito_mensaje),
                     color_scheme="grass",
                     width="100%",
                 ),

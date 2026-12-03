@@ -634,8 +634,6 @@ def tarjeta_alertas_recientes() -> rx.Component:
                     rx.foreach(EstadoAgrotech.alertas_recientes_lista, item_alerta_reciente),
                     spacing="2",
                     width="100%",
-                    max_height="260px",
-                    overflow_y="auto",
                 ),
                 rx.center(
                     rx.vstack(
@@ -659,6 +657,7 @@ def tarjeta_alertas_recientes() -> rx.Component:
             spacing="3",
             width="100%",
         ),
+        height="100%",
         border=rx.cond(tiene_alertas, "1.5px solid var(--red-8)", "1px solid var(--gray-5)"),
         **ESTILO_TARJETA_BASE,
     )
@@ -889,8 +888,9 @@ def index() -> rx.Component:
                 tarjeta_alertas_recientes(),
                 columns=rx.breakpoints(initial="1", lg="2"),
                 grid_template_columns=rx.breakpoints(initial="1fr", lg="1.65fr 1fr"),
-                spacing="5",
+                spacing="4",
                 width="100%",
+                align="stretch",
             ),
 
             # 5. REGISTRO DE ÚLTIMAS LECTURAS + BOTÓN DE INFORME PDF
