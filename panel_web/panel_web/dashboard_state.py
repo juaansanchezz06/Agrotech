@@ -14,10 +14,12 @@ except ImportError:
 
 from funcs import conectar_db, init_db
 
-
+try:
+    from generador_reportes import generar_informe_parcela_pdf
+except ImportError:
+    from .generador_reportes import generar_informe_parcela_pdf
 
 MAX_PUNTOS_GRAFICA = 250
-
 
 @dataclass(frozen=True)
 class ConfigMetrica:
@@ -168,7 +170,10 @@ def _reducir_puntos_grafica(
     for i, punto in enumerate(puntos):
         if "Error" in punto:
             indices_clave.add(i)
-
+            if i > 0:
+                indices_clave.add(i - 1)
+            if i + 1 < total:
+                indices_clave.add(i + 1)
     restantes = max(10, max_puntos - len(indices_clave))
     num_tramos = max(1, restantes // 2)
     tam_tramo = total / num_tramos
@@ -378,6 +383,7 @@ class EstadoAgrotech(BaseState):
 
         mismo_dia = bool(self.grafica_fecha_inicio) and self.grafica_fecha_inicio == self.grafica_fecha_fin
         grafica_formateada: list[dict[str, Any]] = []
+        estados_fuera: list[bool] = []
         suma = 0.0
         total_sobre_max = 0
         total_bajo_min = 0
@@ -386,22 +392,33 @@ class EstadoAgrotech(BaseState):
             valor_g = float(valor_raw) if valor_raw is not None else 0.0
             suma += valor_g
 
-            punto: dict[str, Any] = {
-                "hora": _formatear_etiqueta_tiempo(timestamp_raw, mismo_dia),
-                "Valor": valor_g,
-            }
+            fuera = False
             if valor_g > r_max_f:
                 total_sobre_max += 1
-                punto["Error"] = valor_g
+                fuera = True
             elif valor_g < r_min_f:
                 total_bajo_min += 1
-                punto["Error"] = valor_g
+                fuera = True
 
-            grafica_formateada.append(punto)
+            estados_fuera.append(fuera)
+            grafica_formateada.append({
+                "hora": _formatear_etiqueta_tiempo(timestamp_raw, mismo_dia),
+                "Valor": valor_g,
+            })
 
+        # Marcar tramo en rojo y puntos rojos solo al salir y volver a entrar al rango óptimo
+        total_pts = len(grafica_formateada)
+        for i in range(total_pts):
+            if estados_fuera[i]:
+                val_actual = grafica_formateada[i]["Valor"]
+                grafica_formateada[i]["TramoError"] = val_actual
+
+                es_salida = (i == 0) or (not estados_fuera[i - 1])
+                es_entrada = (i == total_pts - 1) or (not estados_fuera[i + 1])
+                if es_salida or es_entrada:
+                    grafica_formateada[i]["Error"] = val_actual
         self.datos_grafica = _reducir_puntos_grafica(grafica_formateada)
         self.valor_medio = str(round(suma / len(datos_raw), 2) if datos_raw else 0.0)
-
         total_excesos = total_sobre_max + total_bajo_min
         self.grafica_tiene_excesos = total_excesos > 0
         if total_excesos > 0:
@@ -664,7 +681,30 @@ class EstadoAgrotech(BaseState):
 
         except sqlite3.Error as e:
             print(f"Error en la base de datos: {e}")
+    
+    def descargar_informe_pdf(self):
+        init_db()
+        p_id = self.mapa_parcelas.get(self.parcela_seleccionada, 1)
+        usuario = self.usuario_actual if self.usuario_actual else "Operador"
 
+        with conectar_db() as conexion:
+            ruta_db = conexion.execute("PRAGMA database_list").fetchone()[2]
+
+        pdf_bytes = generar_informe_parcela_pdf(
+            ruta_db=ruta_db,
+            parcela_id=p_id,
+            nombre_parcela=self.parcela_seleccionada,
+            usuario=usuario,
+            fecha_inicio=self.grafica_fecha_inicio,
+            fecha_fin=self.grafica_fecha_fin,
+        )
+
+        nombre_limpio = self.parcela_seleccionada.lower().replace(" ", "_")
+        fecha_archivo = datetime.now().strftime("%Y%m%d_%H%M")
+        return rx.download(
+            data=pdf_bytes,
+            filename=f"informe_{nombre_limpio}_{fecha_archivo}.pdf",
+        )
     # --------------------------------------------------------------------------
     # Streaming WebSocket y sondeo en segundo plano
     # --------------------------------------------------------------------------

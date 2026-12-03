@@ -171,20 +171,36 @@ def _lienzo_recharts() -> rx.Component:
                     stroke_dasharray="3 3",
                     stroke="var(--gray-5)",
                 ),
-                rx.recharts.line(
+               rx.recharts.line(
+                    type_="monotone",
                     data_key="Valor",
                     stroke="#64B5F6",
                     stroke_width=3,
-                    dot={"fill": "#64B5F6", "stroke": "var(--gray-12)", "strokeWidth": 1, "r": 3.5},
-                    active_dot={"r": 6, "fill": "var(--grass-9)", "stroke": "var(--gray-12)"},
+                    dot=False,
+                    active_dot={"r": 6, "fill": "var(--grass-9)", "stroke": "var(--gray-12)", "strokeWidth": 2},
+                    is_animation_active=False,
                 ),
                 rx.recharts.line(
+                    type_="monotone",
+                    data_key="TramoError",
+                    stroke="#ff5252",
+                    stroke_width=3,
+                    connect_nulls=False,
+                    dot=False,
+                    active_dot=False,
+                    tooltip_type="none",
+                    is_animation_active=False,
+                ),
+                rx.recharts.line(
+                    type_="monotone",
                     data_key="Error",
                     stroke="none",
                     stroke_width=0,
                     connect_nulls=False,
-                    dot={"fill": "#ff5252", "stroke": "#ffffff", "strokeWidth": 2, "r": 6.5},
-                    active_dot={"r": 8, "fill": "#ff1744", "stroke": "#ffffff", "strokeWidth": 2},
+                    dot={"fill": "#ff5252", "stroke": "#ffffff", "strokeWidth": 2, "r": 5.5},
+                    active_dot=False,
+                    tooltip_type="none",
+                    is_animation_active=False,
                 ),
                 rx.recharts.reference_line(
                     y=EstadoAgrotech.valor_medio,
@@ -734,7 +750,6 @@ def _barra_navegacion() -> rx.Component:
 # ==============================================================================
 # 4. INTERFAZ PRINCIPAL DEL PANEL (/panel)
 # ==============================================================================
-
 def index() -> rx.Component:
     return rx.box(
         rx.html(ESTILOS_TEMA_GLOBAL),
@@ -851,32 +866,54 @@ def index() -> rx.Component:
                 width="100%",
             ),
 
-            # 5. REGISTRO DE ÚLTIMAS LECTURAS
-            rx.accordion.root(
-                rx.accordion.item(
-                    header="Ver registro detallado de últimas 15 lecturas",
-                    content=rx.box(
-                        rx.table.root(
-                            rx.table.header(
-                                rx.table.row(
-                                    rx.table.column_header_cell("ID Sensor"),
-                                    rx.table.column_header_cell("Fecha / Hora"),
-                                    rx.table.column_header_cell("Valor"),
-                                    rx.table.column_header_cell("Estado"),
-                                )
+            # 5. REGISTRO DE ÚLTIMAS LECTURAS + BOTÓN DE INFORME PDF
+            rx.flex(
+                rx.accordion.root(
+                    rx.accordion.item(
+                        header="Ver registro detallado de últimas 15 lecturas",
+                        content=rx.box(
+                            rx.table.root(
+                                rx.table.header(
+                                    rx.table.row(
+                                        rx.table.column_header_cell("ID Sensor"),
+                                        rx.table.column_header_cell("Fecha / Hora"),
+                                        rx.table.column_header_cell("Valor"),
+                                        rx.table.column_header_cell("Estado"),
+                                    )
+                                ),
+                                rx.table.body(rx.foreach(EstadoAgrotech.lecturas, fila_lectura)),
+                                variant="surface",
+                                size="2",
+                                width="100%",
                             ),
-                            rx.table.body(rx.foreach(EstadoAgrotech.lecturas, fila_lectura)),
-                            variant="surface",
-                            size="2",
                             width="100%",
+                            overflow_x="auto",
                         ),
-                        width="100%",
-                        overflow_x="auto",
                     ),
+                    type="single",
+                    collapsible=True,
+                    variant="surface",
+                    width=rx.breakpoints(initial="100%", md="auto"),
+                    flex=rx.breakpoints(initial="none", md="1"),
+                    min_width="0",
                 ),
-                type="single",
-                collapsible=True,
-                variant="surface",
+                rx.button(
+                    rx.icon(tag="file-down", size=18),
+                    "Informe PDF",
+                    on_click=EstadoAgrotech.descargar_informe_pdf,
+                    color_scheme="grass",
+                    variant="solid",
+                    size="3",
+                    height="44px",
+                    width=rx.breakpoints(initial="100%", md="auto"),
+                    cursor="pointer",
+                    flex_shrink="0",
+                    position=rx.breakpoints(initial="static", md="sticky"),
+                    top="1em",
+                ),
+                direction=rx.breakpoints(initial="column", md="row"),
+                align=rx.breakpoints(initial="stretch", md="start"),
+                spacing="4",
                 width="100%",
             ),
 
@@ -891,9 +928,4 @@ def index() -> rx.Component:
         min_height="100vh",
         overflow_x="clip",
         background_color="var(--gray-1)",
-    )
-
-
-# ==============================================================================
-# 5. CONFIGURACIÓN DE LA APP Y REGISTRO DE RUTAS
-# ==============================================================================
+    )    
