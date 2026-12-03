@@ -1,7 +1,7 @@
 import asyncio
 import sqlite3
-
 from typing import Any
+
 import reflex as rx
 import websockets
 
@@ -110,7 +110,7 @@ class GestorParcelasState(BaseState):
     def set_campo(self, campo: str, valor: str):
         setattr(self, campo, valor)
 
-    def set_campo_bool(self, campo: str, valor: Any) ->None:
+    def set_campo_bool(self, campo: str, valor: Any) -> None:
         setattr(self, campo, valor)
 
     def comprobar_acceso_parcelas(self):
@@ -482,6 +482,14 @@ class GestorParcelasState(BaseState):
 
         self.modal_abierto = True
 
+    def abrir_ficha_por_nombre(self, nombre_parcela: str):
+        """Busca una parcela por su nombre (usado desde el dashboard) y abre el modal."""
+        self.cargar_parcelas()
+        for p in self.parcelas_lista:
+            if p[1] == nombre_parcela:
+                self.abrir_ficha_parcela(p)
+                return
+
     def guardar_ficha_parcela(self):
         if not self.edit_nombre.strip() or not self.edit_ubicacion.strip():
             self.error_mensaje = "El nombre y la ubicación no pueden quedar vacíos."
@@ -529,6 +537,12 @@ class GestorParcelasState(BaseState):
             self.modal_abierto = False
             self.exito_mensaje = f"Rangos y ficha de '{self.edit_nombre}' actualizados."
             self.cargar_parcelas()
+
+            try:
+                from dashboard_state import EstadoAgrotech
+            except ImportError:
+                from .dashboard_state import EstadoAgrotech
+            return EstadoAgrotech.obtener_datos
         except sqlite3.Error as e:
             self.error_mensaje = f"Error al actualizar parcela: {e}"
 
@@ -545,5 +559,11 @@ class GestorParcelasState(BaseState):
             self.modal_abierto = False
             self.exito_mensaje = f"Parcela '{self.edit_nombre}' y sus sensores eliminados."
             self.cargar_parcelas()
+
+            try:
+                from dashboard_state import EstadoAgrotech
+            except ImportError:
+                from .dashboard_state import EstadoAgrotech
+            return EstadoAgrotech.obtener_datos
         except sqlite3.Error as e:
             self.error_mensaje = f"Error al eliminar parcela: {e}"

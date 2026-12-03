@@ -2,12 +2,17 @@ import reflex as rx
 
 try:
     from dashboard_state import EstadoAgrotech, METRICAS_CONFIG
+    from gestor_parcelas import GestorParcelasState
     from login import BaseState
+    from modal_config_parcela import modal_configuracion_parcela
     from ui_shared import ESTILOS_TEMA_GLOBAL, ESTILO_TARJETA_BASE
 except ImportError:
     from ..dashboard_state import EstadoAgrotech, METRICAS_CONFIG
+    from ..gestor_parcelas import GestorParcelasState
     from ..login import BaseState
+    from .modal_config_parcela import modal_configuracion_parcela
     from ..ui_shared import ESTILOS_TEMA_GLOBAL, ESTILO_TARJETA_BASE
+
 
 def tarjeta_kpi_superior(
     titulo: str,
@@ -171,7 +176,7 @@ def _lienzo_recharts() -> rx.Component:
                     stroke_dasharray="3 3",
                     stroke="var(--gray-5)",
                 ),
-               rx.recharts.line(
+                rx.recharts.line(
                     type_="monotone",
                     data_key="Valor",
                     stroke="#64B5F6",
@@ -439,7 +444,7 @@ def tarjeta_sensores_derecha() -> rx.Component:
                             align="center",
                             spacing="1",
                         ),
-                        on_click=rx.redirect("/gestor-parcelas"),
+                        href="/gestor-parcelas",
                         cursor="pointer",
                     ),
                     width="100%",
@@ -486,17 +491,34 @@ def fila_mi_parcela(fila: list[str]) -> rx.Component:
         rx.table.cell(rx.text(fila[3], size="2", weight="bold", color="var(--gray-12)")),
         rx.table.cell(rx.badge(fila[4], color_scheme=fila[5], variant="soft")),
         rx.table.cell(
-            rx.icon_button(
-                rx.icon("arrow-right", size=14),
-                on_click=lambda: EstadoAgrotech.set_parcela_seleccionada(fila[0]),
-                variant="ghost",
-                color_scheme="gray",
-                size="1",
-                cursor="pointer",
-                title="Seleccionar parcela",
+            rx.hstack(
+                rx.cond(
+                    EstadoAgrotech.puede_gestionar_parcelas,
+                    rx.icon_button(
+                        rx.icon("sliders-horizontal", size=14),
+                        on_click=lambda: [
+                            EstadoAgrotech.set_parcela_seleccionada(fila[0]),
+                            GestorParcelasState.abrir_ficha_por_nombre(fila[0]),
+                        ],
+                        variant="soft",
+                        color_scheme="grass",
+                        size="1",
+                        cursor="pointer",
+                        title="Configurar parcela y rangos",
+                    ),
+                ),
+                spacing="2",
+                justify="end",
             )
         ),
-        on_click=lambda: EstadoAgrotech.set_parcela_seleccionada(fila[0]),
+        on_click=lambda: [
+            EstadoAgrotech.set_parcela_seleccionada(fila[0]),
+            rx.cond(
+                EstadoAgrotech.puede_gestionar_parcelas,
+                GestorParcelasState.abrir_ficha_por_nombre(fila[0]),
+                rx.noop(),
+            ),
+        ],
         cursor="pointer",
         _hover={"background_color": "var(--gray-3)"},
     )
@@ -508,7 +530,11 @@ def tarjeta_mis_parcelas() -> rx.Component:
             rx.hstack(
                 rx.vstack(
                     rx.heading("Mis parcelas", size="4", weight="bold", color="var(--gray-12)"),
-                    rx.text("Pulsa sobre una parcela para ver sus métricas y gráfica", size="2", color="var(--gray-11)"),
+                    rx.text(
+                        "Pulsa sobre una parcela para ver sus métricas y abrir su configuración",
+                        size="2",
+                        color="var(--gray-11)",
+                    ),
                     align="start",
                     spacing="1",
                 ),
@@ -522,7 +548,7 @@ def tarjeta_mis_parcelas() -> rx.Component:
                             align="center",
                             spacing="1",
                         ),
-                        on_click=rx.redirect("/gestor-parcelas"),
+                        href="/gestor-parcelas",
                         cursor="pointer",
                     ),
                 ),
@@ -917,6 +943,9 @@ def index() -> rx.Component:
                 width="100%",
             ),
 
+            # 6. MODAL DE CONFIGURACIÓN DE PARCELA
+            modal_configuracion_parcela(),
+
             width="100%",
             max_width="1240px",
             min_width="0",
@@ -928,4 +957,4 @@ def index() -> rx.Component:
         min_height="100vh",
         overflow_x="clip",
         background_color="var(--gray-1)",
-    )    
+    )
