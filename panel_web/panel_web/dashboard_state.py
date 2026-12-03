@@ -21,6 +21,7 @@ except ImportError:
 
 MAX_PUNTOS_GRAFICA = 250
 
+
 @dataclass(frozen=True)
 class ConfigMetrica:
     clave_ui: str
@@ -128,6 +129,7 @@ MAPA_PARCELAS_DEFECTO: dict[str, int] = {
     nombre: pid for pid, nombre, _ in PARCELAS_DEFECTO
 }
 
+
 def _script_ajuste_zoom(reset_scroll: bool) -> str:
     if reset_scroll:
         return """
@@ -200,7 +202,6 @@ class EstadoAgrotech(BaseState):
 
     parcelas_resumen: list[list[str]] = []
     sensores_parcela: list[list[str]] = []
-    lecturas: list[list[str]] = []
     alertas_recientes_lista: list[list[str]] = []
 
     mapa_parcelas: dict[str, int] = dict(MAPA_PARCELAS_DEFECTO)
@@ -247,6 +248,12 @@ class EstadoAgrotech(BaseState):
     grafica_tiene_excesos: bool = False
     grafica_resumen_excesos: str = ""
     zoom_grafica: int = 100
+
+    # Variables del modal de exportación PDF
+    modal_pdf_abierto: bool = False
+    pdf_parcela: str = "Parcela Norte"
+    pdf_fecha_inicio: str = (datetime.now() - timedelta(days=7)).strftime("%Y-%m-%d")
+    pdf_fecha_fin: str = datetime.now().strftime("%Y-%m-%d")
 
     @rx.var
     def ancho_grafica(self) -> str:
@@ -406,7 +413,6 @@ class EstadoAgrotech(BaseState):
                 "Valor": valor_g,
             })
 
-        # Marcar tramo en rojo y puntos rojos solo al salir y volver a entrar al rango óptimo
         total_pts = len(grafica_formateada)
         for i in range(total_pts):
             if estados_fuera[i]:
@@ -417,6 +423,7 @@ class EstadoAgrotech(BaseState):
                 es_entrada = (i == total_pts - 1) or (not estados_fuera[i + 1])
                 if es_salida or es_entrada:
                     grafica_formateada[i]["Error"] = val_actual
+
         self.datos_grafica = _reducir_puntos_grafica(grafica_formateada)
         self.valor_medio = str(round(suma / len(datos_raw), 2) if datos_raw else 0.0)
         total_excesos = total_sobre_max + total_bajo_min
@@ -490,6 +497,8 @@ class EstadoAgrotech(BaseState):
 
         if self.parcela_seleccionada not in self.mapa_parcelas and nuevas_opciones:
             self.parcela_seleccionada = nuevas_opciones[0]
+        if self.pdf_parcela not in self.mapa_parcelas and nuevas_opciones:
+            self.pdf_parcela = nuevas_opciones[0]
 
         return filas_parcelas, rangos_por_parcela
 
@@ -595,7 +604,7 @@ class EstadoAgrotech(BaseState):
                         f"{metrica.nombre_corto} alta en {nombre_p}",
                         f"Valor: {val_s} {metrica.unidad} (máx. {r_max} {metrica.unidad}) · {hora_a}",
                         nombre_p,
-                        metrica.clave_ui,  # <--- Añade esto (ej. "ph")
+                        metrica.clave_ui,
                     ])
                 elif val_s < r_min:
                     tiene_alerta_p = True
@@ -603,7 +612,7 @@ class EstadoAgrotech(BaseState):
                         f"{metrica.nombre_corto} baja en {nombre_p}",
                         f"Valor: {val_s} {metrica.unidad} (mín. {r_min} {metrica.unidad}) · {hora_a}",
                         nombre_p,
-                        metrica.clave_ui,  # <--- Añade esto (ej. "temperaturaSuelo")
+                        metrica.clave_ui,
                     ])
 
             if tiene_alerta_p:
@@ -618,7 +627,7 @@ class EstadoAgrotech(BaseState):
         self.parcelas_criticas_global = criticas_globales
         self.alertas_recientes_lista = alertas_items
         self.parcelas_resumen = resumen_p
-    
+
     def ir_a_alerta(self, parcela: str, metrica_key: str):
         """Selecciona la parcela, activa la pestaña del sensor en la gráfica y hace scroll."""
         self.parcela_seleccionada = parcela
@@ -639,50 +648,6 @@ class EstadoAgrotech(BaseState):
             """
         )
 
-    def _cargar_historial_lecturas(
-        self,
-        cursor: sqlite3.Cursor,
-        rangos_por_parcela: dict[int, dict[str, tuple[float, float]]],
-    ) -> None:
-        cursor.execute("""
-            SELECT sensor_id, timestamp, value
-            FROM sensor_data
-            ORDER BY id DESC LIMIT 15
-        """)
-        datos_formateados: list[list[str]] = []
-
-        for fila in cursor.fetchall():
-            sensor = str(fila[0]) if fila[0] else "Desconocido"
-            fecha_cruda = str(fila[1]) if fila[1] else ""
-            fecha_limpia = fecha_cruda[:19].replace("T", " ") if len(fecha_cruda) >= 19 else fecha_cruda
-            valor_real = float(fila[2]) if fila[2] is not None else 0.0
-
-            color_texto = "#66cdaa"
-            estado_txt = "En rango"
-            estado_color = "grass"
-
-            if sensor.startswith("p") and "_" in sensor:
-                prefijo, tipo_sensor = sensor.split("_", 1)
-                try:
-                    pid_sensor = int(prefijo[1:])
-                    r_parcela = rangos_por_parcela.get(pid_sensor, {})
-                    if tipo_sensor in r_parcela:
-                        r_min, r_max = r_parcela[tipo_sensor]
-                        if valor_real > r_max:
-                            color_texto = "#ff8da1"
-                            estado_txt = f"Crítico alto (> {r_max})"
-                            estado_color = "red"
-                        elif valor_real < r_min:
-                            color_texto = "#82b1ff"
-                            estado_txt = f"Crítico bajo (< {r_min})"
-                            estado_color = "red"
-                except ValueError:
-                    pass
-
-            datos_formateados.append([sensor, fecha_limpia, str(valor_real), color_texto, estado_txt, estado_color])
-
-        self.lecturas = datos_formateados
-
     def obtener_datos(self):
         try:
             init_db()
@@ -698,15 +663,54 @@ class EstadoAgrotech(BaseState):
 
                 self._construir_sensores_parcela(p_id, valores_parcela, ultimos_ts)
                 self._construir_resumen_y_alertas(filas_parcelas, rangos_por_parcela, ultimos_valores, ultimos_ts)
-                self._cargar_historial_lecturas(cursor, rangos_por_parcela)
                 self._cargar_grafica_con_cursor(cursor)
 
         except sqlite3.Error as e:
             print(f"Error en la base de datos: {e}")
-    
+
+    # --------------------------------------------------------------------------
+    # Modal y descarga de informe PDF
+    # --------------------------------------------------------------------------
+
+    def abrir_modal_pdf(self):
+        if self.parcela_seleccionada in self.mapa_parcelas:
+            self.pdf_parcela = self.parcela_seleccionada
+        elif self.opciones_parcelas:
+            self.pdf_parcela = self.opciones_parcelas[0]
+
+        self.pdf_fecha_inicio = self.grafica_fecha_inicio
+        self.pdf_fecha_fin = self.grafica_fecha_fin
+        self.modal_pdf_abierto = True
+
+    def cerrar_modal_pdf(self):
+        self.modal_pdf_abierto = False
+
+    def set_modal_pdf_abierto(self, abierto: bool):
+        self.modal_pdf_abierto = abierto
+
+    def set_pdf_parcela(self, valor: str):
+        self.pdf_parcela = valor
+
+    def set_pdf_fecha_inicio(self, valor: str):
+        if valor and self.pdf_fecha_fin and valor > self.pdf_fecha_fin:
+            self.pdf_fecha_inicio = self.pdf_fecha_fin
+        else:
+            self.pdf_fecha_inicio = valor
+
+    def set_pdf_fecha_fin(self, valor: str):
+        if valor and self.pdf_fecha_inicio and valor < self.pdf_fecha_inicio:
+            self.pdf_fecha_fin = self.pdf_fecha_inicio
+        else:
+            self.pdf_fecha_fin = valor
+
     def descargar_informe_pdf(self):
         init_db()
-        p_id = self.mapa_parcelas.get(self.parcela_seleccionada, 1)
+        parcela_objetivo = (
+            self.pdf_parcela
+            if self.pdf_parcela in self.mapa_parcelas
+            else self.parcela_seleccionada
+        )
+        p_id = self.mapa_parcelas.get(parcela_objetivo, 1)
         usuario = self.usuario_actual if self.usuario_actual else "Operador"
 
         with conectar_db() as conexion:
@@ -715,18 +719,20 @@ class EstadoAgrotech(BaseState):
         pdf_bytes = generar_informe_parcela_pdf(
             ruta_db=ruta_db,
             parcela_id=p_id,
-            nombre_parcela=self.parcela_seleccionada,
+            nombre_parcela=parcela_objetivo,
             usuario=usuario,
-            fecha_inicio=self.grafica_fecha_inicio,
-            fecha_fin=self.grafica_fecha_fin,
+            fecha_inicio=self.pdf_fecha_inicio,
+            fecha_fin=self.pdf_fecha_fin,
         )
 
-        nombre_limpio = self.parcela_seleccionada.lower().replace(" ", "_")
+        self.modal_pdf_abierto = False
+        nombre_limpio = parcela_objetivo.lower().replace(" ", "_")
         fecha_archivo = datetime.now().strftime("%Y%m%d_%H%M")
         return rx.download(
             data=pdf_bytes,
             filename=f"informe_{nombre_limpio}_{fecha_archivo}.pdf",
         )
+
     # --------------------------------------------------------------------------
     # Streaming WebSocket y sondeo en segundo plano
     # --------------------------------------------------------------------------

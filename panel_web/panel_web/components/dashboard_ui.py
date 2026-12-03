@@ -358,7 +358,7 @@ def tarjeta_evolucion_grafica() -> rx.Component:
             width="100%",
             min_width="0",
         ),
-        id="tarjeta-grafica",  # <--- Destino del scroll automático
+        id="tarjeta-grafica",
         border=rx.cond(
             EstadoAgrotech.grafica_tiene_excesos,
             "1.5px solid var(--red-8)",
@@ -607,6 +607,7 @@ def item_alerta_reciente(alerta: list[str]) -> rx.Component:
         width="100%",
     )
 
+
 def tarjeta_alertas_recientes() -> rx.Component:
     tiene_alertas = EstadoAgrotech.alertas_recientes_lista.length() > 0
     return rx.box(
@@ -663,25 +664,125 @@ def tarjeta_alertas_recientes() -> rx.Component:
     )
 
 
-def fila_lectura(fila: list[str]) -> rx.Component:
-    unidad = rx.cond(
-        fila[0].contains("temp"),
-        " ºC",
-        rx.cond(
-            fila[0].contains("humedad"),
-            " %",
-            rx.cond(
-                fila[0].contains("lux"),
-                " lux",
-                rx.cond(fila[0].contains("ph"), " pH", ""),
+def modal_generar_informe_pdf() -> rx.Component:
+    return rx.dialog.root(
+        rx.dialog.content(
+            rx.vstack(
+                rx.hstack(
+                    rx.center(
+                        rx.icon("file-down", size=20, color="var(--grass-11)"),
+                        width="38px",
+                        height="38px",
+                        border_radius="10px",
+                        background_color="var(--gray-3)",
+                        border="1px solid var(--gray-5)",
+                    ),
+                    rx.vstack(
+                        rx.dialog.title(
+                            "Generar informe PDF",
+                            size="4",
+                            weight="bold",
+                            color="var(--gray-12)",
+                            margin="0",
+                        ),
+                        rx.dialog.description(
+                            "Elige la parcela y el rango de fechas que quieres incluir en el informe.",
+                            size="2",
+                            color="var(--gray-11)",
+                            margin="0",
+                        ),
+                        spacing="1",
+                        align="start",
+                    ),
+                    align="center",
+                    spacing="3",
+                    width="100%",
+                ),
+                rx.vstack(
+                    rx.text("Parcela", size="2", weight="bold", color="var(--gray-12)"),
+                    rx.select(
+                        EstadoAgrotech.opciones_parcelas,
+                        value=EstadoAgrotech.pdf_parcela,
+                        on_change=EstadoAgrotech.set_pdf_parcela,
+                        variant="surface",
+                        size="3",
+                        width="100%",
+                    ),
+                    spacing="1",
+                    align="start",
+                    width="100%",
+                ),
+                rx.grid(
+                    rx.vstack(
+                        rx.text("Desde", size="2", weight="bold", color="var(--gray-12)"),
+                        rx.input(
+                            type="date",
+                            value=EstadoAgrotech.pdf_fecha_inicio,
+                            max=EstadoAgrotech.pdf_fecha_fin,
+                            on_change=EstadoAgrotech.set_pdf_fecha_inicio,
+                            variant="surface",
+                            color_scheme="grass",
+                            size="3",
+                            width="100%",
+                        ),
+                        spacing="1",
+                        align="start",
+                        width="100%",
+                    ),
+                    rx.vstack(
+                        rx.text("Hasta", size="2", weight="bold", color="var(--gray-12)"),
+                        rx.input(
+                            type="date",
+                            value=EstadoAgrotech.pdf_fecha_fin,
+                            min=EstadoAgrotech.pdf_fecha_inicio,
+                            on_change=EstadoAgrotech.set_pdf_fecha_fin,
+                            variant="surface",
+                            color_scheme="grass",
+                            size="3",
+                            width="100%",
+                        ),
+                        spacing="1",
+                        align="start",
+                        width="100%",
+                    ),
+                    columns=rx.breakpoints(initial="1", sm="2"),
+                    spacing="3",
+                    width="100%",
+                ),
+                rx.hstack(
+                    rx.button(
+                        "Cancelar",
+                        on_click=EstadoAgrotech.cerrar_modal_pdf,
+                        variant="soft",
+                        color_scheme="gray",
+                        size="2",
+                        cursor="pointer",
+                    ),
+                    rx.button(
+                        rx.icon("download", size=16),
+                        "Descargar PDF",
+                        on_click=EstadoAgrotech.descargar_informe_pdf,
+                        color_scheme="grass",
+                        variant="solid",
+                        size="2",
+                        cursor="pointer",
+                    ),
+                    justify="end",
+                    spacing="3",
+                    width="100%",
+                    padding_top="0.5em",
+                ),
+                spacing="4",
+                width="100%",
             ),
+            max_width="460px",
+            padding="1.6em",
+            border_radius="16px",
+            background_color="var(--gray-2)",
+            border="1px solid var(--gray-5)",
         ),
-    )
-    return rx.table.row(
-        rx.table.row_header_cell(rx.badge(fila[0], color_scheme="blue", variant="soft")),
-        rx.table.cell(rx.text(fila[1], size="2", color="var(--gray-11)")),
-        rx.table.cell(rx.text(fila[2] + unidad, weight="bold", color=fila[3])),
-        rx.table.cell(rx.badge(fila[4], color_scheme=fila[5], variant="soft")),
+        open=EstadoAgrotech.modal_pdf_abierto,
+        on_open_change=EstadoAgrotech.set_modal_pdf_abierto,
     )
 
 
@@ -781,7 +882,7 @@ def index() -> rx.Component:
         rx.html(ESTILOS_TEMA_GLOBAL),
         _barra_navegacion(),
         rx.vstack(
-            # 1. CABECERA PRINCIPAL + BOTÓN OCULTO #btn-actualizar CONSERVADO
+            # 1. CABECERA PRINCIPAL + BOTÓN INFORME PDF + SELECTOR DE PARCELA
             rx.hstack(
                 rx.vstack(
                     rx.heading("Tu campo, de un vistazo", size="8", weight="bold", color="var(--gray-12)"),
@@ -791,6 +892,15 @@ def index() -> rx.Component:
                 ),
                 rx.spacer(),
                 rx.hstack(
+                    rx.button(
+                        rx.icon(tag="file-down", size=18),
+                        "Informe PDF",
+                        on_click=EstadoAgrotech.abrir_modal_pdf,
+                        color_scheme="grass",
+                        variant="solid",
+                        size="3",
+                        cursor="pointer",
+                    ),
                     rx.select(
                         EstadoAgrotech.opciones_parcelas,
                         value=EstadoAgrotech.parcela_seleccionada,
@@ -893,59 +1003,9 @@ def index() -> rx.Component:
                 align="stretch",
             ),
 
-            # 5. REGISTRO DE ÚLTIMAS LECTURAS + BOTÓN DE INFORME PDF
-            rx.flex(
-                rx.accordion.root(
-                    rx.accordion.item(
-                        header="Ver registro detallado de últimas 15 lecturas",
-                        content=rx.box(
-                            rx.table.root(
-                                rx.table.header(
-                                    rx.table.row(
-                                        rx.table.column_header_cell("ID Sensor"),
-                                        rx.table.column_header_cell("Fecha / Hora"),
-                                        rx.table.column_header_cell("Valor"),
-                                        rx.table.column_header_cell("Estado"),
-                                    )
-                                ),
-                                rx.table.body(rx.foreach(EstadoAgrotech.lecturas, fila_lectura)),
-                                variant="surface",
-                                size="2",
-                                width="100%",
-                            ),
-                            width="100%",
-                            overflow_x="auto",
-                        ),
-                    ),
-                    type="single",
-                    collapsible=True,
-                    variant="surface",
-                    width=rx.breakpoints(initial="100%", md="auto"),
-                    flex=rx.breakpoints(initial="none", md="1"),
-                    min_width="0",
-                ),
-                rx.button(
-                    rx.icon(tag="file-down", size=18),
-                    "Informe PDF",
-                    on_click=EstadoAgrotech.descargar_informe_pdf,
-                    color_scheme="grass",
-                    variant="solid",
-                    size="3",
-                    height="44px",
-                    width=rx.breakpoints(initial="100%", md="auto"),
-                    cursor="pointer",
-                    flex_shrink="0",
-                    position=rx.breakpoints(initial="static", md="sticky"),
-                    top="1em",
-                ),
-                direction=rx.breakpoints(initial="column", md="row"),
-                align=rx.breakpoints(initial="stretch", md="start"),
-                spacing="4",
-                width="100%",
-            ),
-
-            # 6. MODAL DE CONFIGURACIÓN DE PARCELA
+            # 5. MODALES
             modal_configuracion_parcela(),
+            modal_generar_informe_pdf(),
 
             width="100%",
             max_width="1240px",
