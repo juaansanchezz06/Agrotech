@@ -489,7 +489,6 @@ def fila_mi_parcela(fila: list[str]) -> rx.Component:
             )
         ),
         rx.table.cell(rx.text(fila[2], size="2", color="var(--gray-11)")),
-        rx.table.cell(rx.text(fila[3], size="2", weight="bold", color="var(--gray-12)")),
         rx.table.cell(rx.badge(fila[4], color_scheme=fila[5], variant="soft")),
         rx.table.cell(
             rx.hstack(
@@ -562,7 +561,6 @@ def tarjeta_mis_parcelas() -> rx.Component:
                         rx.table.row(
                             rx.table.column_header_cell("PARCELA"),
                             rx.table.column_header_cell("DISPOSITIVOS"),
-                            rx.table.column_header_cell("H. SUELO"),
                             rx.table.column_header_cell("ESTADO"),
                             rx.table.column_header_cell(""),
                         )
