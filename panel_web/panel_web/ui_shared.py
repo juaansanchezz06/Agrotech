@@ -2,9 +2,11 @@ import os
 import sys
 import reflex as rx
 
+
 RUTA_PROYECTO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 if RUTA_PROYECTO not in sys.path:
     sys.path.insert(0, RUTA_PROYECTO)
+
 
 ESTILOS_TEMA_GLOBAL = """
 <style>
@@ -52,6 +54,7 @@ ESTILOS_TEMA_GLOBAL = """
 </style>
 """
 
+
 SVG_CAMPO = """
 <svg viewBox="0 0 180 100" width="145" height="82" xmlns="http://www.w3.org/2000/svg">
   <polygon points="90,26 146,52 90,78 34,52" fill="#6BBF6B" stroke="#2F6F3E" stroke-width="2"/>
@@ -61,6 +64,7 @@ SVG_CAMPO = """
   <circle cx="68" cy="25" r="4" fill="#FFFFFF"/>
 </svg>
 """
+
 
 SVG_SURCOS = """
 <svg viewBox="0 0 180 100" width="145" height="82" xmlns="http://www.w3.org/2000/svg">
@@ -74,6 +78,7 @@ SVG_SURCOS = """
 </svg>
 """
 
+
 SVG_INVERNADERO = """
 <svg viewBox="0 0 180 100" width="145" height="82" xmlns="http://www.w3.org/2000/svg">
   <path d="M44,58 L44,40 C44,24 76,24 76,40 L76,58 Z" fill="rgba(107,191,107,0.18)" stroke="#2F6F3E" stroke-width="2"/>
@@ -86,6 +91,7 @@ SVG_INVERNADERO = """
   <line x1="44" y1="45" x2="134" y2="31" stroke="#2F6F3E" stroke-width="1.3"/>
 </svg>
 """
+
 
 SVG_VINEDO = """
 <svg viewBox="0 0 180 100" width="145" height="82" xmlns="http://www.w3.org/2000/svg">
@@ -104,6 +110,7 @@ SVG_VINEDO = """
 </svg>
 """
 
+
 SVG_HUERTO = """
 <svg viewBox="0 0 180 100" width="145" height="82" xmlns="http://www.w3.org/2000/svg">
   <rect x="34" y="18" width="112" height="64" rx="8" fill="rgba(107,191,107,0.14)" stroke="#2F6F3E" stroke-width="2"/>
@@ -120,6 +127,7 @@ SVG_HUERTO = """
   <circle cx="126" cy="60" r="5" fill="#6BBF6B" stroke="#2F6F3E" stroke-width="1.4"/>
 </svg>
 """
+
 
 ESTILO_TARJETA_BASE = {
     "padding": "1.5em",
@@ -174,25 +182,6 @@ def barra_navegacion_simple(
             spacing="3",
             align_items="center",
         ),
-        justify_content="space-between",
-        align_items="center",
-        wrap="wrap",
-        spacing="3",
-        width="100%",
-        min_width="0",
-        padding=["0.8em 1em", "0.8em 2em"],
-        border_bottom="1px solid var(--gray-5)",
-        background_color="var(--gray-2)",
-    )
-
-    return rx.hstack(
-        rx.hstack(
-            rx.icon(tag=icono, color=color_icono, size=28),
-            rx.heading(titulo, size="5", color=color_titulo, weight="bold"),
-            align_items="center",
-            spacing="3",
-        ),
-        rx.hstack(*derecha, spacing="3", align_items="center"),
         justify_content="space-between",
         align_items="center",
         wrap="wrap",
