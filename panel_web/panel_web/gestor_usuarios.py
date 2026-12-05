@@ -72,6 +72,7 @@ class GestorUsuariosState(BaseState):
         except sqlite3.Error:
             return rx.redirect("/panel")
 
+        self.limpiar_formularios()
         self.pagina_actual = 1
         self.cargar_usuarios()
 
@@ -91,15 +92,16 @@ class GestorUsuariosState(BaseState):
     def anadir_usuario(self):
         self.error_mensaje = ""
         self.exito_mensaje = ""
+        usuario = self.input_usuario.strip()
 
-        if not self.input_usuario or not self.input_contrasena:
+        if not usuario or not self.input_contrasena:
             self.error_mensaje = "Rellena el nombre y la contraseña."
             return
 
         try:
             with conectar_db() as conexion:
                 cursor = conexion.cursor()
-                cursor.execute("SELECT id FROM users WHERE username = ?", (self.input_usuario,))
+                cursor.execute("SELECT id FROM users WHERE username = ?", (usuario,))
                 if cursor.fetchone():
                     self.error_mensaje = "El usuario ya existe."
                     return
@@ -107,73 +109,75 @@ class GestorUsuariosState(BaseState):
                 pass_hash = generar_hash_password(self.input_contrasena)
                 cursor.execute(
                     "INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
-                    (self.input_usuario, pass_hash, self.input_rol),
+                    (usuario, pass_hash, self.input_rol),
                 )
                 conexion.commit()
-                self.exito_mensaje = f"Usuario '{self.input_usuario}' añadido correctamente."
-                self.limpiar_formularios()
-                self.cargar_usuarios()
+
+            mensaje_ok = f"Usuario '{usuario}' añadido correctamente."
+            self.limpiar_formularios()
+            self.exito_mensaje = mensaje_ok
+            self.cargar_usuarios()
         except sqlite3.Error as e:
             self.error_mensaje = f"Error al crear: {e}"
 
     def cambiar_contrasena(self):
         self.error_mensaje = ""
         self.exito_mensaje = ""
+        usuario = self.input_usuario.strip()
 
-        if not self.input_usuario or not self.input_contrasena:
+        if not usuario or not self.input_contrasena:
             self.error_mensaje = "Introduce el usuario y la nueva contraseña."
             return
 
         try:
             with conectar_db() as conexion:
                 cursor = conexion.cursor()
-                cursor.execute("SELECT id FROM users WHERE username = ?", (self.input_usuario,))
+                cursor.execute("SELECT id FROM users WHERE username = ?", (usuario,))
                 if not cursor.fetchone():
                     self.error_mensaje = "El usuario no existe."
                     return
 
                 pass_hash = generar_hash_password(self.input_contrasena)
-                cursor.execute("UPDATE users SET password_hash = ? WHERE username = ?", (pass_hash, self.input_usuario))
+                cursor.execute("UPDATE users SET password_hash = ? WHERE username = ?", (pass_hash, usuario))
                 conexion.commit()
-                self.exito_mensaje = f"Contraseña de '{self.input_usuario}' actualizada."
-                self.limpiar_formularios()
+
+            mensaje_ok = f"Contraseña de '{usuario}' actualizada."
+            self.limpiar_formularios()
+            self.exito_mensaje = mensaje_ok
         except sqlite3.Error as e:
             self.error_mensaje = f"Error al actualizar: {e}"
 
     def borrar_usuario(self):
         self.error_mensaje = ""
         self.exito_mensaje = ""
+        usuario = self.input_usuario.strip()
 
-        if not self.input_usuario:
+        if not usuario:
             self.error_mensaje = "Introduce el nombre del usuario a borrar."
             return
 
-        if self.input_usuario == "admin":
+        if usuario == "admin":
             self.error_mensaje = "Por seguridad, no se puede borrar al superadministrador."
             return
 
-        if self.input_usuario == self.usuario_actual:
+        if usuario == self.usuario_actual:
             self.error_mensaje = "No puedes borrar tu propia cuenta mientras estás conectado."
             return
 
         try:
             with conectar_db() as conexion:
                 cursor = conexion.cursor()
-                cursor.execute("SELECT id FROM users WHERE username = ?", (self.input_usuario,))
+                cursor.execute("SELECT id FROM users WHERE username = ?", (usuario,))
                 if not cursor.fetchone():
                     self.error_mensaje = "El usuario no existe."
                     return
 
-                cursor.execute("DELETE FROM users WHERE username = ?", (self.input_usuario,))
+                cursor.execute("DELETE FROM users WHERE username = ?", (usuario,))
                 conexion.commit()
-                self.exito_mensaje = f"Usuario '{self.input_usuario}' eliminado."
-                self.limpiar_formularios()
-                self.cargar_usuarios()
+
+            mensaje_ok = f"Usuario '{usuario}' eliminado."
+            self.limpiar_formularios()
+            self.exito_mensaje = mensaje_ok
+            self.cargar_usuarios()
         except sqlite3.Error as e:
             self.error_mensaje = f"Error al borrar: {e}"
-
-
-
-    
-
-

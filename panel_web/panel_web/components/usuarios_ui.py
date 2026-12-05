@@ -43,37 +43,7 @@ def panel_gestor_usuarios() -> rx.Component:
             icono="shield-alert",
             color_icono="crimson",
             color_titulo="var(--gray-12)",
-        )
-    ),
-
-def panel_gestor_usuarios() -> rx.Component:
-    return rx.box(
-        rx.html(ESTILOS_TEMA_GLOBAL),
-        rx.hstack(
-            rx.hstack(
-                rx.icon(tag="shield-alert", color="crimson", size=30),
-                rx.heading("Gestión de Usuarios", size="5", color="var(--gray-12)", weight="bold"),
-                align_items="center",
-                spacing="3",
-            ),
-            rx.hstack(
-                rx.color_mode.button(),
-                rx.button(
-                    rx.icon(tag="arrow-left", size=16),
-                    "Volver al Panel",
-                    on_click=rx.redirect("/panel"),
-                    color_scheme="gray",
-                    variant="soft",
-                    size="2",
-                ),
-                spacing="4",
-                align_items="center",
-            ),
-            justify_content="space-between",
-            width="100%",
-            padding="0.8em 2em",
-            border_bottom="1px solid var(--gray-5)",
-            background_color="var(--gray-2)",
+            usuario=GestorUsuariosState.usuario_actual,
         ),
         rx.center(
             rx.hstack(
@@ -88,7 +58,12 @@ def panel_gestor_usuarios() -> rx.Component:
                                         rx.table.column_header_cell("Rol", width="45%"),
                                     )
                                 ),
-                                rx.table.body(rx.foreach(GestorUsuariosState.usuarios_paginados, lambda fila: fila_usuario(fila))),
+                                rx.table.body(
+                                    rx.foreach(
+                                        GestorUsuariosState.usuarios_paginados,
+                                        lambda fila: fila_usuario(fila),
+                                    )
+                                ),
                                 variant="surface",
                                 size="3",
                                 width="100%",
@@ -149,7 +124,7 @@ def panel_gestor_usuarios() -> rx.Component:
                     rx.cond(
                         GestorUsuariosState.error_mensaje != "",
                         rx.callout.root(
-                            rx.callout.icon("alert-triangle"),
+                            rx.callout.icon(rx.icon("triangle-alert", size=18)),
                             rx.callout.text(GestorUsuariosState.error_mensaje),
                             color_scheme="red",
                             width="100%",
@@ -158,7 +133,7 @@ def panel_gestor_usuarios() -> rx.Component:
                     rx.cond(
                         GestorUsuariosState.exito_mensaje != "",
                         rx.callout.root(
-                            rx.callout.icon("check-circle"),
+                            rx.callout.icon(rx.icon("circle-check", size=18)),
                             rx.callout.text(GestorUsuariosState.exito_mensaje),
                             color_scheme="grass",
                             width="100%",
@@ -305,6 +280,7 @@ def panel_gestor_usuarios() -> rx.Component:
                             padding_top="0.8em",
                         ),
                         default_value="add",
+                        on_change=lambda _: GestorUsuariosState.limpiar_formularios(),
                         flex="1",
                         width="100%",
                     ),
@@ -328,4 +304,3 @@ def panel_gestor_usuarios() -> rx.Component:
         min_height="100vh",
         background_color="var(--gray-1)",
     )
-           # ... Pega aquí desde rx.center( hasta el cierre de panel_gestor_usuarios() ...
