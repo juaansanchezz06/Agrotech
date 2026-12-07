@@ -788,7 +788,7 @@ def _barra_navegacion() -> rx.Component:
     return rx.hstack(
         rx.hstack(
             rx.icon(tag="leaf", color="var(--grass-9)", size=28),
-            rx.heading("Catálogo Agrotech", size="5", color="var(--grass-11)", weight="bold"),
+            rx.heading("MolZea", size="5", color="var(--grass-11)", weight="bold"),
             align_items="center",
             spacing="3",
         ),
@@ -883,7 +883,7 @@ def index() -> rx.Component:
             # 1. CABECERA PRINCIPAL + BOTÓN INFORME PDF + SELECTOR DE PARCELA
             rx.hstack(
                 rx.vstack(
-                    rx.heading("Tu campo, de un vistazo", size="8", weight="bold", color="var(--gray-12)"),
+                    rx.heading("Tus parcelas, donde sea", size="8", weight="bold", color="var(--gray-12)"),
                     rx.text("Monitoriza tus parcelas, sensores y alertas en tiempo real.", size="3", color="var(--gray-11)"),
                     align="start",
                     spacing="1",
